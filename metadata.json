@@ -1,0 +1,6 @@
+{
+  "name": "ترحال",
+  "description": "تطبيق ترحال لطلب الرحلات واختيار فئة المركبة واعتماد السائقين ومتابعة موقع السيارة المباشر.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
