@@ -1,1 +1,0 @@
-# Tarhal ProGuard rules

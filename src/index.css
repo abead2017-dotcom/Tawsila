@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Cairo";
+  src: url("/fonts/cairo.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Tajawal";
+  src: url("/fonts/tajawal.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --tarhal-bg: #f7f4ec;
+  --tarhal-surface: #fffffa;
+  --tarhal-surface-variant: #edf3ee;
+  --tarhal-primary: #126b61;
+  --tarhal-on-primary: #ffffff;
+  --tarhal-primary-dark: #0e514a;
+  --tarhal-primary-container: #e7f1ed;
+  --tarhal-on-primary-container: #0e514a;
+  --tarhal-secondary: #e6a746;
+  --tarhal-on-secondary: #173a36;
+  --tarhal-secondary-container: #fbf0d9;
+  --tarhal-on-secondary-container: #173a36;
+  --tarhal-ink: #173a36;
+  --tarhal-muted: #6d7e78;
+  --tarhal-line: #e6e3d9;
+  --tarhal-error: #b54c40;
+  --tarhal-error-surface: #fce9e5;
+  --tarhal-track-bg: #e5e7de;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tarhal-bg: #0f1917;
+    --tarhal-surface: #172421;
+    --tarhal-surface-variant: #1d2d2a;
+    --tarhal-primary: #4eb3a5;
+    --tarhal-on-primary: #0f1917;
+    --tarhal-primary-dark: #0e514a;
+    --tarhal-primary-container: #0e514a;
+    --tarhal-on-primary-container: #edf4f1;
+    --tarhal-secondary: #e6a746;
+    --tarhal-on-secondary: #0f1917;
+    --tarhal-secondary-container: #1d2d2a;
+    --tarhal-on-secondary-container: #e6a746;
+    --tarhal-ink: #edf4f1;
+    --tarhal-muted: #9fb2ac;
+    --tarhal-line: #2b3f3b;
+    --tarhal-error: #b54c40;
+    --tarhal-error-surface: #fce9e5;
+    --tarhal-track-bg: #2b3f3b;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--tarhal-bg);
+  color: var(--tarhal-ink);
+  font-family: "Tajawal", "Cairo", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-heading {
+  font-family: "Cairo", "Tajawal", system-ui, sans-serif;
+}
+
+.font-body {
+  font-family: "Tajawal", "Cairo", system-ui, sans-serif;
+}
+
+@keyframes tarhal-gps-pulse {
+  0% {
+    r: 10;
+    opacity: 0.45;
+  }
+  100% {
+    r: 26;
+    opacity: 0;
+  }
+}
+
+.tarhal-gps-pulse {
+  animation: tarhal-gps-pulse 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
