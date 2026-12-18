@@ -14,5 +14,19 @@
 ## البنية التقنية
 - **UI**: React 19 + TypeScript + Tailwind CSS v4 + خطوط `Cairo` و`Tajawal` + تنقل متكيف (`NavigationBar` / `NavigationRail`).
 - **Routing**: React Router v7.
-- **Persistence**: تخزين محلي عبر `localStorage` مع مزامنة فورية بين التبويبات (`BroadcastChannel`) وتجزئة كلمات المرور عبر Web Crypto API (`SHA-256`).
+- **Persistence & Auth**: Firebase Firestore + Firebase Authentication (تسجيل الدخول عبر Google).
+- **Integrations**: Google Drive (حفظ الإيصالات وإدارة الملفات) + خرائط Google (`@vis.gl/react-google-maps`).
 - **PWA & Location**: `vite-plugin-pwa` (Workbox) + `navigator.geolocation`.
+
+## بناء ملف APK لأندرويد عبر GitHub Actions
+يحتوي المشروع على الملفات اللازمة لبناء ملف APK تلقائيًا:
+- `capacitor.config.json`
+- `.github/workflows/build-apk.yml`
+
+بعد مزامنة (Push) آخر التعديلات إلى GitHub:
+1. افتح تبويب **Actions** داخل المستودع.
+2. اختر مسار **Build Android APK** (أو اضغط **Run workflow** لتشغيله يدويًا).
+3. بعد اكتمال البناء، نزّل الملف من قسم **Artifacts** باسم **`tarhal-android-apk`** (`app-debug.apk`).
+
+*(اختياري)* لإتاحة خرائط Google داخل البناء، أضف السر `VITE_GOOGLE_MAPS_API_KEY` في إعدادات المستودع (`Settings → Secrets and variables → Actions`).
+
