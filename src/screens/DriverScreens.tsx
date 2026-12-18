@@ -32,7 +32,7 @@ export function DriverApplyScreen({
   onOpenAuth: () => void;
   onOpenDriverRequests: () => void;
 }) {
-  const { currentUser, driverApplication, signInWithGoogle, submitDriverApplication } =
+  const { currentUser, driverApplication, submitDriverApplication } =
     useTarhal();
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>(
     VEHICLES_CATALOG[0].id,
@@ -51,7 +51,6 @@ export function DriverApplyScreen({
           title="وضع السائق"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
         >
           {() => {
             const approved = driverApplication?.status === 'approved';
@@ -206,7 +205,6 @@ export function DriverRequestsScreen({
     driverApplication,
     currentDriverRide,
     availableDriverRides,
-    signInWithGoogle,
     acceptRide,
   } = useTarhal();
   const [acceptPendingId, setAcceptPendingId] = useState<string | null>(null);
@@ -223,7 +221,6 @@ export function DriverRequestsScreen({
           title="رحلات السائق"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
         >
           {() => {
             if (driverApplication?.status !== 'approved') {
@@ -415,7 +412,6 @@ export function DriverActiveRideScreen({
 }) {
   const {
     currentUser,
-    signInWithGoogle,
     observeLiveRide,
     startRideAndTracking,
     resumeTracking,
@@ -459,7 +455,6 @@ export function DriverActiveRideScreen({
           title="رحلة السائق"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
         >
           {() => {
             if (loading) {

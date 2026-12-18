@@ -9,10 +9,10 @@ import {
   Route,
   ShieldCheck,
   Truck,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import type { UserEntity, VehicleCategory, VehicleId } from '../types/tarhal';
-import { GoogleSignInButton } from './GoogleSignInButton';
 
 export function VehicleCategoryIcon({
   vehicleId,
@@ -273,7 +273,8 @@ export function AuthGate({
   requireAdmin = false,
   onBack,
   onOpenAuth,
-  onGoogleSignIn,
+  onOpenSignUp,
+  onSwitchAccount,
   children,
 }: {
   currentUser: UserEntity | null;
@@ -281,28 +282,10 @@ export function AuthGate({
   requireAdmin?: boolean;
   onBack: () => void;
   onOpenAuth: () => void;
-  onGoogleSignIn?: () => Promise<{ ok: boolean; error?: string } | void> | void;
+  onOpenSignUp?: () => void;
+  onSwitchAccount?: () => void;
   children: (user: UserEntity) => React.ReactNode;
 }) {
-  const [signingIn, setSigningIn] = React.useState(false);
-  const [signInError, setSignInError] = React.useState('');
-
-  const handleSignIn = async () => {
-    if (!onGoogleSignIn) {
-      onOpenAuth();
-      return;
-    }
-    setSigningIn(true);
-    setSignInError('');
-    try {
-      const res = await onGoogleSignIn();
-      if (res && !res.ok && res.error) {
-        setSignInError(res.error);
-      }
-    } finally {
-      setSigningIn(false);
-    }
-  };
 
   if (!currentUser) {
     return (
@@ -334,33 +317,36 @@ export function AuthGate({
           >
             {requireAdmin
               ? 'سجّل الدخول بحساب المشرف المعتمد لإدارة طلبات السائقين.'
-              : 'يحفظ ترحال الرحلات في حسابك عبر Google، ويعرض موقع السيارة لصاحب الرحلة فقط.'}
+              : 'سجّل الدخول أو أنشئ حسابًا جديدًا لحفظ رحلاتك ومتابعة موقع السيارة بأمان.'}
           </p>
           <div className="w-full max-w-sm flex flex-col gap-2.5">
-            {onGoogleSignIn ? (
-              <GoogleSignInButton
-                label={signingIn ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول عبر Google'}
-                disabled={signingIn}
-                onClick={() => {
-                  void handleSignIn();
+            <TarhalPrimaryButton
+              title="تسجيل الدخول"
+              onClick={onOpenAuth}
+              icon={
+                requireAdmin ? (
+                  <ShieldCheck className="w-5 h-5" />
+                ) : (
+                  <Lock className="w-5 h-5" />
+                )
+              }
+              testId={requireAdmin ? 'admin_signin_button' : 'auth_gate_login_button'}
+            />
+            {!requireAdmin ? (
+              <button
+                type="button"
+                onClick={onOpenSignUp ?? onOpenAuth}
+                data-testid="auth_gate_signup_button"
+                className="w-full min-h-[52px] px-5 py-3 rounded-[18px] border font-heading font-bold text-[14px] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--tarhal-surface)',
+                  borderColor: 'var(--tarhal-line)',
+                  color: 'var(--tarhal-primary)',
                 }}
-                testId={requireAdmin ? 'admin_signin_button' : 'auth_gate_google_button'}
-              />
-            ) : (
-              <TarhalPrimaryButton
-                title="تسجيل الدخول عبر Google"
-                onClick={onOpenAuth}
-                icon={requireAdmin ? <ShieldCheck className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
-                testId={requireAdmin ? 'admin_signin_button' : 'auth_gate_login_button'}
-              />
-            )}
-            {signInError ? (
-              <p
-                className="text-[11px] leading-[17px]"
-                style={{ color: 'var(--tarhal-error)' }}
               >
-                {signInError}
-              </p>
+                <span>إنشاء حساب جديد</span>
+                <UserPlus className="w-4 h-4" />
+              </button>
             ) : null}
           </div>
         </div>
@@ -384,15 +370,16 @@ export function AuthGate({
             style={{ color: 'var(--tarhal-muted)' }}
           >
             الحساب الحالي ({currentUser.email}) لا يملك صلاحية اعتماد السائقين.
+            {!currentUser.verified
+              ? ' إذا كان هذا بريد المشرف، يرجى تأكيد البريد الإلكتروني أولًا من صفحة حسابي ثم إعادة تسجيل الدخول.'
+              : ''}
           </p>
           <div className="w-full max-w-sm flex flex-col gap-2.5">
-            {onGoogleSignIn ? (
-              <GoogleSignInButton
-                label={signingIn ? 'جارٍ تبديل الحساب…' : 'التبديل إلى حساب المشرف عبر Google'}
-                disabled={signingIn}
-                onClick={() => {
-                  void handleSignIn();
-                }}
+            {onSwitchAccount ? (
+              <TarhalPrimaryButton
+                title="تبديل الحساب"
+                onClick={onSwitchAccount}
+                icon={<ShieldCheck className="w-5 h-5" />}
                 testId="switch_admin_button"
               />
             ) : (
@@ -403,14 +390,6 @@ export function AuthGate({
                 testId="switch_admin_back_button"
               />
             )}
-            {signInError ? (
-              <p
-                className="text-[11px] leading-[17px]"
-                style={{ color: 'var(--tarhal-error)' }}
-              >
-                {signInError}
-              </p>
-            ) : null}
           </div>
         </div>
       </div>

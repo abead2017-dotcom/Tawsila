@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
-  connectGoogleDrivePopup,
-  signInWithGooglePopup,
+  sendPasswordReset,
+  sendVerificationEmailForCurrentUser,
+  signInWithEmailAccount,
   signOutFirebase,
-  subscribeDriveTokenStatus,
+  signUpWithEmailAccount,
   subscribeFirebaseAuth,
   testFirestoreConnection,
 } from '../firebase';
@@ -20,7 +21,6 @@ import type {
 
 interface TarhalContextValue {
   authReady: boolean;
-  hasDriveAccess: boolean;
   currentUser: UserEntity | null;
   myRides: RideEntity[];
   driverApplication: DriverApplicationEntity | null;
@@ -33,8 +33,14 @@ interface TarhalContextValue {
     onUpdate: (state: RideLiveState | null) => void,
     onError?: (msg: string) => void,
   ) => () => void;
-  signInWithGoogle: () => Promise<TarhalResult<UserEntity>>;
-  connectGoogleDrive: () => Promise<TarhalResult<void>>;
+  signUpWithEmail: (
+    name: string,
+    email: string,
+    password: string,
+  ) => Promise<TarhalResult<UserEntity>>;
+  signInWithEmail: (email: string, password: string) => Promise<TarhalResult<UserEntity>>;
+  resetPassword: (email: string) => Promise<TarhalResult<void>>;
+  resendVerificationEmail: () => Promise<TarhalResult<void>>;
   logout: () => Promise<void>;
   deleteAccountData: (confirmed: boolean) => Promise<TarhalResult<void>>;
   createRide: (vehicleId: string, origin: string, destination: string) => Promise<TarhalResult<string>>;
@@ -54,7 +60,6 @@ const TarhalContext = createContext<TarhalContextValue | null>(null);
 
 export function TarhalProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
-  const [hasDriveAccess, setHasDriveAccess] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserEntity | null>(null);
   const [myRides, setMyRides] = useState<RideEntity[]>([]);
   const [driverApplication, setDriverApplication] = useState<DriverApplicationEntity | null>(null);
@@ -67,7 +72,6 @@ export function TarhalProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void testFirestoreConnection();
-    return subscribeDriveTokenStatus(setHasDriveAccess);
   }, []);
 
   useEffect(() => {
@@ -182,54 +186,122 @@ export function TarhalProvider({ children }: { children: React.ReactNode }) {
       error && typeof error === 'object' && 'code' in error
         ? String((error as { code?: unknown }).code)
         : '';
+    if (code === 'auth/email-already-in-use') {
+      return 'هذا البريد الإلكتروني مسجّل بالفعل. جرّب تسجيل الدخول بدلًا من إنشاء حساب جديد.';
+    }
+    if (code === 'auth/invalid-email') {
+      return 'صيغة البريد الإلكتروني غير صحيحة.';
+    }
+    if (code === 'auth/weak-password') {
+      return 'كلمة المرور ضعيفة جدًا. استخدم 6 أحرف أو أرقام على الأقل.';
+    }
+    if (
+      code === 'auth/invalid-credential' ||
+      code === 'auth/wrong-password' ||
+      code === 'auth/user-not-found'
+    ) {
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    }
+    if (code === 'auth/user-disabled') {
+      return 'تم تعطيل هذا الحساب. تواصل مع إدارة التطبيق.';
+    }
+    if (code === 'auth/too-many-requests') {
+      return 'تمت عدة محاولات خلال وقت قصير. انتظر قليلًا ثم أعد المحاولة.';
+    }
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-      return 'تم إلغاء تسجيل الدخول عبر Google.';
+      return 'تم إلغاء نافذة Google.';
     }
     if (code === 'auth/popup-blocked') {
       return 'حظر المتصفح نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.';
+    }
+    if (code === 'auth/webview-not-supported') {
+      return 'لا يدعم متصفح التطبيق المدمج (Android WebView) نوافذ Google المنبثقة. يمكنك استخدام تسجيل الدخول بالبريد الإلكتروني وكلمة المرور مباشرة داخل التطبيق.';
     }
     if (code === 'auth/unauthorized-domain') {
       return `النطاق الحالي (${window.location.hostname}) غير مُصرَّح به في إعدادات Firebase Authentication (Authorized domains).`;
     }
     if (code === 'auth/operation-not-allowed') {
-      return 'مزوّد تسجيل الدخول عبر Google غير مفعّل في Firebase Authentication (Sign-in method).';
+      return 'طريقة المصادقة بالبريد الإلكتروني/كلمة المرور غير مفعّلة بعد في Firebase Authentication → Sign-in method (Email/Password).';
     }
     if (code === 'auth/network-request-failed') {
       return 'تعذر الاتصال بخدمة تسجيل الدخول. تحقق من اتصالك بالإنترنت.';
     }
     return code
-      ? `تعذر تسجيل الدخول عبر Google حاليًا (${code}).`
-      : 'تعذر تسجيل الدخول عبر Google حاليًا. حاول مجددًا.';
+      ? `تعذر إتمام العملية حاليًا (${code}).`
+      : 'تعذر إتمام العملية حاليًا. حاول مجددًا.';
   };
 
-  const signInWithGoogle = useCallback(async (): Promise<TarhalResult<UserEntity>> => {
+  const signUpWithEmail = useCallback(
+    async (name: string, email: string, password: string): Promise<TarhalResult<UserEntity>> => {
+      const cleanName = name.trim();
+      const cleanEmail = email.trim();
+      if (cleanName.length < 2) {
+        return { ok: false, error: 'يرجى إدخال الاسم الكامل (حرفين على الأقل).' };
+      }
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        return { ok: false, error: 'يرجى إدخال بريد إلكتروني صحيح.' };
+      }
+      if (password.length < 6) {
+        return { ok: false, error: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.' };
+      }
+      try {
+        const user = await signUpWithEmailAccount(cleanName, cleanEmail, password);
+        const entity = await tarhalRepository.resolveUserEntity(user);
+        const namedEntity: UserEntity = { ...entity, name: cleanName.slice(0, 120) };
+        setCurrentUser(namedEntity);
+        await tarhalRepository.syncUserProfile(user, cleanName);
+        return { ok: true, value: namedEntity };
+      } catch (error) {
+        console.error('Email Sign-Up failed:', error);
+        return { ok: false, error: formatAuthError(error) };
+      }
+    },
+    [],
+  );
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string): Promise<TarhalResult<UserEntity>> => {
+      const cleanEmail = email.trim();
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        return { ok: false, error: 'يرجى إدخال بريد إلكتروني صحيح.' };
+      }
+      if (!password) {
+        return { ok: false, error: 'يرجى إدخال كلمة المرور.' };
+      }
+      try {
+        const user = await signInWithEmailAccount(cleanEmail, password);
+        const entity = await tarhalRepository.resolveUserEntity(user);
+        setCurrentUser(entity);
+        await tarhalRepository.syncUserProfile(user);
+        return { ok: true, value: entity };
+      } catch (error) {
+        console.error('Email Sign-In failed:', error);
+        return { ok: false, error: formatAuthError(error) };
+      }
+    },
+    [],
+  );
+
+  const resetPassword = useCallback(async (email: string): Promise<TarhalResult<void>> => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { ok: false, error: 'يرجى إدخال البريد الإلكتروني أولًا لإرسال رابط الاستعادة.' };
+    }
     try {
-      const { user } = await signInWithGooglePopup();
-      const entity = await tarhalRepository.resolveUserEntity(user);
-      setCurrentUser(entity);
-      await tarhalRepository.syncUserProfile(user);
-      return { ok: true, value: entity };
+      await sendPasswordReset(cleanEmail);
+      return { ok: true, value: undefined };
     } catch (error) {
-      console.error('Google Sign-In failed:', error);
+      console.error('Password reset failed:', error);
       return { ok: false, error: formatAuthError(error) };
     }
   }, []);
 
-  const connectGoogleDrive = useCallback(async (): Promise<TarhalResult<void>> => {
+  const resendVerificationEmail = useCallback(async (): Promise<TarhalResult<void>> => {
     try {
-      const { user, accessToken } = await connectGoogleDrivePopup();
-      const entity = await tarhalRepository.resolveUserEntity(user);
-      setCurrentUser(entity);
-      await tarhalRepository.syncUserProfile(user);
-      if (!accessToken) {
-        return {
-          ok: false,
-          error: 'تم تسجيل الدخول لكن لم يُمنح إذن Google Drive. يرجى الموافقة على الصلاحيات عند إعادة المحاولة.',
-        };
-      }
+      await sendVerificationEmailForCurrentUser();
       return { ok: true, value: undefined };
     } catch (error) {
-      console.error('Google Drive connection failed:', error);
+      console.error('Email verification resend failed:', error);
       return { ok: false, error: formatAuthError(error) };
     }
   }, []);
@@ -383,7 +455,6 @@ export function TarhalProvider({ children }: { children: React.ReactNode }) {
     <TarhalContext.Provider
       value={{
         authReady,
-        hasDriveAccess,
         currentUser,
         myRides,
         driverApplication,
@@ -392,8 +463,10 @@ export function TarhalProvider({ children }: { children: React.ReactNode }) {
         allDriverApplications,
         dataError,
         observeLiveRide,
-        signInWithGoogle,
-        connectGoogleDrive,
+        signUpWithEmail,
+        signInWithEmail,
+        resetPassword,
+        resendVerificationEmail,
         logout,
         deleteAccountData,
         createRide,

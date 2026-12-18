@@ -4,7 +4,6 @@ import {
   Car,
   CheckCircle2,
   Compass,
-  FolderOpen,
   List,
   Navigation,
   Route,
@@ -27,7 +26,6 @@ import { getVehicleById, VEHICLES_CATALOG } from '../data/vehiclesCatalog';
 export function HomeScreen({
   onOpenAccountOrAuth,
   onOpenTrips,
-  onOpenDrive,
   onOpenDriverMode,
   onOpenPrivacy,
   onOpenAdminDrivers,
@@ -35,7 +33,6 @@ export function HomeScreen({
 }: {
   onOpenAccountOrAuth: () => void;
   onOpenTrips: () => void;
-  onOpenDrive: () => void;
   onOpenDriverMode: () => void;
   onOpenPrivacy: () => void;
   onOpenAdminDrivers: () => void;
@@ -154,12 +151,6 @@ export function HomeScreen({
             icon={<UserCheck className="w-[18px] h-[18px]" />}
             onClick={onOpenAdminDrivers}
             testId="quick_action_admin"
-          />
-          <QuickActionChip
-            label="ملفات Drive"
-            icon={<FolderOpen className="w-[18px] h-[18px]" />}
-            onClick={onOpenDrive}
-            testId="quick_action_drive"
           />
           <PWAInstallButton />
         </div>

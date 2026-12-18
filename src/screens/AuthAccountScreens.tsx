@@ -1,22 +1,27 @@
 import { useState } from 'react';
 import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
   FileEdit,
   FileText,
-  FolderOpen,
   Lock,
   LogOut,
+  Mail,
   Map as MapIcon,
   Route,
   Trash2,
   UserCircle2,
+  UserPlus,
 } from 'lucide-react';
-import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import {
   AuthGate,
   TarhalPrimaryButton,
   TarhalScreenHeader,
 } from '../components/TarhalComponents';
 import { useTarhal } from '../context/TarhalContext';
+
+type AuthMode = 'login' | 'signup' | 'reset';
 
 export function AuthScreen({
   onBack,
@@ -27,14 +32,66 @@ export function AuthScreen({
   onOpenPrivacy: () => void;
   onAuthenticated: () => void;
 }) {
-  const { signInWithGoogle } = useTarhal();
+  const { signInWithEmail, signUpWithEmail, resetPassword } = useTarhal();
+  const [mode, setMode] = useState<AuthMode>('signup');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const handleGoogleSignIn = async () => {
-    setBusy(true);
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
     setError('');
-    const res = await signInWithGoogle();
+    setNotice('');
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+
+    if (mode === 'reset') {
+      setBusy(true);
+      const res = await resetPassword(email);
+      setBusy(false);
+      if (res.ok) {
+        setNotice('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.');
+      } else {
+        setError(res.error);
+      }
+      return;
+    }
+
+    if (mode === 'signup') {
+      if (fullName.trim().length < 2) {
+        setError('يرجى إدخال الاسم الكامل (حرفين على الأقل).');
+        return;
+      }
+      if (password.length < 6) {
+        setError('يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('كلمتا المرور غير متطابقتين.');
+        return;
+      }
+      setBusy(true);
+      const res = await signUpWithEmail(fullName, email, password);
+      setBusy(false);
+      if (res.ok) {
+        onAuthenticated();
+      } else {
+        setError(res.error);
+      }
+      return;
+    }
+
+    setBusy(true);
+    const res = await signInWithEmail(email, password);
     setBusy(false);
     if (res.ok) {
       onAuthenticated();
@@ -43,61 +100,303 @@ export function AuthScreen({
     }
   };
 
+  const inputStyle = {
+    backgroundColor: 'var(--tarhal-bg)',
+    borderColor: 'var(--tarhal-line)',
+    color: 'var(--tarhal-ink)',
+  };
+
   return (
     <div
       className="w-full min-h-full flex justify-center"
       style={{ backgroundColor: 'var(--tarhal-bg)' }}
     >
       <div className="w-full max-w-[600px] flex flex-col min-h-full">
-        <TarhalScreenHeader title="تسجيل الدخول" eyebrow="ترحال" onBack={onBack} />
+        <TarhalScreenHeader
+          title={
+            mode === 'signup'
+              ? 'إنشاء حساب'
+              : mode === 'reset'
+                ? 'استعادة كلمة المرور'
+                : 'تسجيل الدخول'
+          }
+          eyebrow="ترحال"
+          onBack={onBack}
+        />
 
-        <div className="flex-1 px-6 py-8 flex flex-col justify-center gap-4">
+        <div className="flex-1 px-6 py-6 flex flex-col justify-center gap-4">
           <div
-            className="w-full rounded-[24px] border p-6 flex flex-col items-center text-center gap-3.5"
+            className="w-full rounded-[24px] border p-5 flex flex-col gap-4"
             style={{
               backgroundColor: 'var(--tarhal-surface)',
               borderColor: 'var(--tarhal-line)',
             }}
           >
-            <div
-              className="p-4 rounded-[20px]"
-              style={{
-                backgroundColor: 'var(--tarhal-primary-container)',
-                color: 'var(--tarhal-primary)',
-              }}
-            >
-              <Lock className="w-8 h-8" />
-            </div>
-
-            <h2 className="font-heading font-black text-[22px] leading-[30px]">
-              الدخول بحساب Google
-            </h2>
-            <p
-              className="text-[13px] leading-[20px]"
-              style={{ color: 'var(--tarhal-muted)' }}
-            >
-              سجّل الدخول بحساب Google لحفظ رحلاتك في السحابة، والتقديم كسائق، وحفظ ملخصات الرحلات في Google Drive بأمان.
-            </p>
-
-            <div className="w-full pt-2">
-              <GoogleSignInButton
-                label={busy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول عبر Google'}
-                disabled={busy}
-                onClick={() => {
-                  void handleGoogleSignIn();
+            <div className="flex flex-col items-center text-center gap-2.5">
+              <div
+                className="p-3.5 rounded-[18px]"
+                style={{
+                  backgroundColor: 'var(--tarhal-primary-container)',
+                  color: 'var(--tarhal-primary)',
                 }}
-                testId="auth_google_signin_button"
-              />
+              >
+                {mode === 'signup' ? (
+                  <UserPlus className="w-7 h-7" />
+                ) : mode === 'reset' ? (
+                  <Mail className="w-7 h-7" />
+                ) : (
+                  <Lock className="w-7 h-7" />
+                )}
+              </div>
+
+              <h2 className="font-heading font-black text-[20px] leading-[28px]">
+                {mode === 'signup'
+                  ? 'إنشاء حساب جديد'
+                  : mode === 'reset'
+                    ? 'إعادة تعيين كلمة المرور'
+                    : 'تسجيل الدخول إلى ترحال'}
+              </h2>
+              <p
+                className="text-[12px] leading-[19px]"
+                style={{ color: 'var(--tarhal-muted)' }}
+              >
+                {mode === 'signup'
+                  ? 'أدخل بياناتك لإنشاء حساب وحفظ رحلاتك أو التقديم كسائق مباشرة.'
+                  : mode === 'reset'
+                    ? 'أدخل بريدك الإلكتروني وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.'
+                    : 'سجّل الدخول ببريدك الإلكتروني وكلمة المرور لمتابعة رحلاتك.'}
+              </p>
             </div>
 
-            {error ? (
-              <p
-                className="text-[11px] leading-[17px]"
-                style={{ color: 'var(--tarhal-error)' }}
+            {mode !== 'reset' ? (
+              <div
+                className="grid grid-cols-2 p-1 rounded-[16px] border gap-1"
+                style={{
+                  backgroundColor: 'var(--tarhal-bg)',
+                  borderColor: 'var(--tarhal-line)',
+                }}
               >
-                {error}
-              </p>
+                <button
+                  type="button"
+                  onClick={() => switchMode('signup')}
+                  data-testid="auth_tab_signup"
+                  className="py-2.5 px-3 rounded-[12px] font-heading font-bold text-[13px] transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor:
+                      mode === 'signup' ? 'var(--tarhal-primary)' : 'transparent',
+                    color:
+                      mode === 'signup'
+                        ? 'var(--tarhal-on-primary)'
+                        : 'var(--tarhal-muted)',
+                  }}
+                >
+                  إنشاء حساب
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  data-testid="auth_tab_login"
+                  className="py-2.5 px-3 rounded-[12px] font-heading font-bold text-[13px] transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor:
+                      mode === 'login' ? 'var(--tarhal-primary)' : 'transparent',
+                    color:
+                      mode === 'login'
+                        ? 'var(--tarhal-on-primary)'
+                        : 'var(--tarhal-muted)',
+                  }}
+                >
+                  تسجيل الدخول
+                </button>
+              </div>
             ) : null}
+
+            <form
+              onSubmit={(e) => {
+                void handleSubmit(e);
+              }}
+              className="flex flex-col gap-3"
+              noValidate
+            >
+              {mode === 'signup' ? (
+                <label className="flex flex-col gap-1.5">
+                  <span
+                    className="font-heading font-bold text-[12px]"
+                    style={{ color: 'var(--tarhal-ink)' }}
+                  >
+                    الاسم الكامل
+                  </span>
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="مثال: أحمد محمد"
+                    maxLength={120}
+                    data-testid="auth_name_input"
+                    className="w-full min-h-[50px] px-4 rounded-[14px] border text-[14px] outline-none focus:ring-2 focus:ring-[#126b61]/40"
+                    style={inputStyle}
+                  />
+                </label>
+              ) : null}
+
+              <label className="flex flex-col gap-1.5">
+                <span
+                  className="font-heading font-bold text-[12px]"
+                  style={{ color: 'var(--tarhal-ink)' }}
+                >
+                  البريد الإلكتروني
+                </span>
+                <input
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  inputMode="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  maxLength={320}
+                  data-testid="auth_email_input"
+                  className="w-full min-h-[50px] px-4 rounded-[14px] border text-[14px] text-left outline-none focus:ring-2 focus:ring-[#126b61]/40"
+                  style={inputStyle}
+                />
+              </label>
+
+              {mode !== 'reset' ? (
+                <label className="flex flex-col gap-1.5">
+                  <span
+                    className="font-heading font-bold text-[12px]"
+                    style={{ color: 'var(--tarhal-ink)' }}
+                  >
+                    كلمة المرور
+                  </span>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      dir="ltr"
+                      autoComplete={
+                        mode === 'signup' ? 'new-password' : 'current-password'
+                      }
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••"
+                      data-testid="auth_password_input"
+                      className="w-full min-h-[50px] pl-11 pr-4 rounded-[14px] border text-[14px] text-left outline-none focus:ring-2 focus:ring-[#126b61]/40"
+                      style={inputStyle}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 p-1 cursor-pointer"
+                      style={{ color: 'var(--tarhal-muted)' }}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </label>
+              ) : null}
+
+              {mode === 'signup' ? (
+                <label className="flex flex-col gap-1.5">
+                  <span
+                    className="font-heading font-bold text-[12px]"
+                    style={{ color: 'var(--tarhal-ink)' }}
+                  >
+                    تأكيد كلمة المرور
+                  </span>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    dir="ltr"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••"
+                    data-testid="auth_confirm_password_input"
+                    className="w-full min-h-[50px] px-4 rounded-[14px] border text-[14px] text-left outline-none focus:ring-2 focus:ring-[#126b61]/40"
+                    style={inputStyle}
+                  />
+                </label>
+              ) : null}
+
+              {error ? (
+                <p
+                  className="text-[12px] leading-[18px] text-center rounded-[12px] px-3 py-2"
+                  style={{
+                    backgroundColor: 'var(--tarhal-error-surface)',
+                    color: 'var(--tarhal-error)',
+                  }}
+                >
+                  {error}
+                </p>
+              ) : null}
+
+              {notice ? (
+                <p
+                  className="text-[12px] leading-[18px] text-center rounded-[12px] px-3 py-2"
+                  style={{
+                    backgroundColor: 'var(--tarhal-primary-container)',
+                    color: 'var(--tarhal-primary)',
+                  }}
+                >
+                  {notice}
+                </p>
+              ) : null}
+
+              <div className="pt-1">
+                <TarhalPrimaryButton
+                  type="submit"
+                  disabled={busy}
+                  title={
+                    busy
+                      ? mode === 'signup'
+                        ? 'جارٍ إنشاء الحساب…'
+                        : mode === 'reset'
+                          ? 'جارٍ إرسال الرابط…'
+                          : 'جارٍ تسجيل الدخول…'
+                      : mode === 'signup'
+                        ? 'إنشاء الحساب'
+                        : mode === 'reset'
+                          ? 'إرسال رابط الاستعادة'
+                          : 'تسجيل الدخول'
+                  }
+                  icon={
+                    mode === 'signup' ? (
+                      <UserPlus className="w-5 h-5" />
+                    ) : mode === 'reset' ? (
+                      <Mail className="w-5 h-5" />
+                    ) : (
+                      <Lock className="w-5 h-5" />
+                    )
+                  }
+                  testId="auth_submit_button"
+                />
+              </div>
+
+              {mode === 'login' ? (
+                <button
+                  type="button"
+                  onClick={() => switchMode('reset')}
+                  className="self-center text-[12px] font-heading font-bold py-1 px-2 cursor-pointer"
+                  style={{ color: 'var(--tarhal-primary)' }}
+                >
+                  نسيت كلمة المرور؟
+                </button>
+              ) : mode === 'reset' ? (
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="self-center text-[12px] font-heading font-bold py-1 px-2 cursor-pointer"
+                  style={{ color: 'var(--tarhal-primary)' }}
+                >
+                  العودة إلى تسجيل الدخول
+                </button>
+              ) : null}
+            </form>
           </div>
 
           <button
@@ -119,17 +418,17 @@ export function AccountScreen({
   onOpenAuth,
   onOpenDeleteAccount,
   onOpenPrivacy,
-  onOpenDrive,
   onLoggedOut,
 }: {
   onBack: () => void;
   onOpenAuth: () => void;
   onOpenDeleteAccount: () => void;
   onOpenPrivacy: () => void;
-  onOpenDrive: () => void;
   onLoggedOut: () => void;
 }) {
-  const { currentUser, hasDriveAccess, signInWithGoogle, logout } = useTarhal();
+  const { currentUser, resendVerificationEmail, logout } = useTarhal();
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyMsg, setVerifyMsg] = useState('');
 
   return (
     <div
@@ -142,7 +441,6 @@ export function AccountScreen({
           title="حسابي"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
         >
           {(user) => (
             <div className="flex flex-col flex-1">
@@ -165,23 +463,61 @@ export function AccountScreen({
                   >
                     {user.email}
                   </p>
-                  <p
-                    className="text-[11px] leading-[17px] pt-1"
-                    style={{ color: 'var(--tarhal-muted)' }}
-                  >
-                    حالة Google Drive:{' '}
-                    {hasDriveAccess
-                      ? 'متصل في الجلسة الحالية'
-                      : 'غير متصل حاليًا (أعد تسجيل الدخول لتفعيل الرفع)'}
-                  </p>
-                </div>
+                  <div className="flex items-center gap-1.5 pt-1 text-[11px] leading-[17px]">
+                    {user.verified ? (
+                      <>
+                        <CheckCircle2
+                          className="w-3.5 h-3.5 shrink-0"
+                          style={{ color: 'var(--tarhal-primary)' }}
+                        />
+                        <span style={{ color: 'var(--tarhal-primary)' }}>
+                          البريد الإلكتروني مؤكد
+                        </span>
+                      </>
+                    ) : (
+                      <span style={{ color: 'var(--tarhal-muted)' }}>
+                        البريد الإلكتروني غير مؤكد بعد
+                      </span>
+                    )}
+                  </div>
 
-                <TarhalPrimaryButton
-                  title="ملفات Google Drive"
-                  onClick={onOpenDrive}
-                  icon={<FolderOpen className="w-5 h-5" />}
-                  testId="account_drive_button"
-                />
+                  {!user.verified ? (
+                    <div className="pt-2 flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        disabled={verifyBusy}
+                        onClick={() => {
+                          void (async () => {
+                            setVerifyBusy(true);
+                            setVerifyMsg('');
+                            const res = await resendVerificationEmail();
+                            setVerifyBusy(false);
+                            setVerifyMsg(
+                              res.ok
+                                ? 'تم إرسال رابط التأكيد إلى بريدك الإلكتروني.'
+                                : res.error,
+                            );
+                          })();
+                        }}
+                        className="self-start text-[12px] font-heading font-bold py-1.5 px-3 rounded-[10px] border cursor-pointer disabled:opacity-50"
+                        style={{
+                          borderColor: 'var(--tarhal-line)',
+                          color: 'var(--tarhal-primary)',
+                        }}
+                      >
+                        {verifyBusy ? 'جارٍ الإرسال…' : 'إرسال رابط تأكيد البريد'}
+                      </button>
+                      {verifyMsg ? (
+                        <p
+                          className="text-[11px] leading-[17px]"
+                          style={{ color: 'var(--tarhal-muted)' }}
+                        >
+                          {verifyMsg}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
 
                 <TarhalPrimaryButton
                   title="حذف الحساب والبيانات"
@@ -224,7 +560,7 @@ export function DeleteAccountScreen({
   onOpenAuth: () => void;
   onDeleted: () => void;
 }) {
-  const { currentUser, signInWithGoogle, deleteAccountData } = useTarhal();
+  const { currentUser, deleteAccountData } = useTarhal();
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -240,7 +576,6 @@ export function DeleteAccountScreen({
           title="حذف الحساب"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
         >
           {(user) => (
             <div className="flex flex-col flex-1">
@@ -316,8 +651,8 @@ export function DeleteAccountScreen({
 
 const PRIVACY_SECTIONS = [
   {
-    title: 'تسجيل الدخول عبر Google',
-    body: 'نستخدم مصادقة Google الآمنة للتحقق من هويتك وإنشاء ملف حسابك دون تخزين كلمات مرور داخل التطبيق.',
+    title: 'الحساب والمصادقة',
+    body: 'نستخدم نظام المصادقة الآمن لإنشاء حسابك وتسجيل الدخول بالبريد الإلكتروني وكلمة المرور دون حفظ كلمات المرور كنص صريح داخل التطبيق.',
     icon: UserCircle2,
   },
   {
@@ -329,11 +664,6 @@ const PRIVACY_SECTIONS = [
     title: 'الرحلات وموقع السائق',
     body: 'تُعالج تفاصيل الرحلة مثل نقاط الانطلاق والوصول وحالة الرحلة لتنسيق الخدمة. عند تفعيل الموقع أثناء رحلة السائق، يُشارك موقعه الحالي للراكب فقط دون حفظ سجل مسار طويل الأمد.',
     icon: Route,
-  },
-  {
-    title: 'التكامل مع Google Drive',
-    body: 'عند منح الإذن، يُستخدم رمز الوصول في ذاكرة الجلسة فقط دون حفظه في التخزين الدائم للمتصفح، ويطلب التطبيق تأكيدًا واضحًا قبل تعديل أي ملف أو حذفه.',
-    icon: FolderOpen,
   },
   {
     title: 'خرائط Google ومقدمو الخدمات',
@@ -386,7 +716,7 @@ export function PrivacyPolicyScreen({ onBack }: { onBack: () => void }) {
               خصوصيتك في ترحال
             </h2>
             <p className="text-[11px] leading-[17px] text-white/85">
-              تشرح هذه المسودة أنواع البيانات التي تُستخدم عند تسجيل الدخول عبر Google وطلب الرحلات وحفظ الإيصالات في Drive ومتابعة الخرائط.
+              تشرح هذه المسودة أنواع البيانات التي تُستخدم عند إنشاء الحساب وطلب الرحلات ومتابعة الخرائط.
             </p>
           </div>
 

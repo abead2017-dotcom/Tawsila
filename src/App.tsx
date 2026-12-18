@@ -23,7 +23,6 @@ import {
   DeleteAccountScreen,
   PrivacyPolicyScreen,
 } from './screens/AuthAccountScreens';
-import { DriveFilesScreen } from './screens/DriveFilesScreen';
 import {
   DriverActiveRideScreen,
   DriverApplyScreen,
@@ -106,7 +105,6 @@ function TarhalShell() {
                   navigate(currentUser ? '/account' : '/auth')
                 }
                 onOpenTrips={() => navigate('/trips')}
-                onOpenDrive={() => navigate('/drive')}
                 onOpenDriverMode={() => navigate('/driver/apply')}
                 onOpenPrivacy={() => navigate('/privacy')}
                 onOpenAdminDrivers={() => navigate('/admin/drivers')}
@@ -123,15 +121,6 @@ function TarhalShell() {
                 onBack={() => navigate('/')}
                 onOpenAuth={() => navigate('/auth')}
                 onOpenLiveRide={(rideId) => navigate(`/trip/live/${encodeURIComponent(rideId)}`)}
-              />
-            }
-          />
-          <Route
-            path="/drive"
-            element={
-              <DriveFilesScreen
-                onBack={() => navigate(-1)}
-                onOpenAuth={() => navigate('/auth')}
               />
             }
           />
@@ -157,7 +146,6 @@ function TarhalShell() {
                 onOpenAuth={() => navigate('/auth')}
                 onOpenDeleteAccount={() => navigate('/account/delete')}
                 onOpenPrivacy={() => navigate('/privacy')}
-                onOpenDrive={() => navigate('/drive')}
                 onLoggedOut={() => navigate('/', { replace: true })}
               />
             }

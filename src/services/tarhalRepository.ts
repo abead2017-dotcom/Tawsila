@@ -45,7 +45,7 @@ function formatFirestoreError(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message : String(error ?? '');
 
   if (code === 'permission-denied' || message.includes('Missing or insufficient permissions')) {
-    return `${fallback} (رفضت قواعد الحماية الطلب — تأكد من تسجيل الدخول بحساب Google موثَّق وصلاحياتك.)`;
+    return `${fallback} (رفضت قواعد الحماية الطلب — تأكد من تسجيل الدخول وصلاحياتك.)`;
   }
   if (code === 'failed-precondition' || message.includes('requires an index')) {
     return `${fallback} (يتطلب الاستعلام فهرسًا في Firestore أو تهيئة إضافية.)`;
@@ -57,7 +57,7 @@ function formatFirestoreError(error: unknown, fallback: string): string {
     return 'تم تجاوز حصة القراءة/الكتابة اليومية لقاعدة بيانات Firestore. تُعاد الحصة تلقائيًا غدًا.';
   }
   if (code === 'unauthenticated') {
-    return 'انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول عبر Google مرة أخرى.';
+    return 'انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مرة أخرى.';
   }
   return code ? `${fallback} (${code})` : fallback;
 }
@@ -180,8 +180,9 @@ class TarhalFirestoreRepository {
     };
   }
 
-  async syncUserProfile(fbUser: User): Promise<void> {
-    const name = safeName(fbUser.displayName, safeEmail(fbUser.email).split('@')[0] || 'مستخدم ترحال');
+  async syncUserProfile(fbUser: User, overrideName?: string): Promise<void> {
+    const preferredName = overrideName && overrideName.trim().length > 0 ? overrideName : fbUser.displayName;
+    const name = safeName(preferredName, safeEmail(fbUser.email).split('@')[0] || 'مستخدم ترحال');
     const email = safeEmail(fbUser.email);
     const publicRef = doc(db, 'users', fbUser.uid);
 

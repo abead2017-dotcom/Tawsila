@@ -7,7 +7,6 @@ import {
   ClipboardList,
   Clock,
   Crosshair,
-  FolderUp,
   Home,
   Info,
   MapPin,
@@ -27,7 +26,6 @@ import {
 } from '../components/TarhalComponents';
 import { useTarhal } from '../context/TarhalContext';
 import { getVehicleById, isValidVehicleId } from '../data/vehiclesCatalog';
-import { exportRideReceiptToDrive } from '../services/googleDriveService';
 import type { RideLiveState, RideStatus } from '../types/tarhal';
 
 function rideStatusLabel(status: RideStatus): string {
@@ -58,7 +56,7 @@ export function TripRequestScreen({
   onOpenAuth: () => void;
   onContinueToConfirm: (vehicleId: string, origin: string, destination: string) => void;
 }) {
-  const { currentUser, signInWithGoogle } = useTarhal();
+  const { currentUser } = useTarhal();
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [errorText, setErrorText] = useState('');
@@ -94,7 +92,6 @@ export function TripRequestScreen({
           title="طلب رحلة"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
         >
           {() => {
             if (!isValidVehicleId(vehicleId)) {
@@ -330,7 +327,7 @@ export function TripConfirmScreen({
   onOpenAuth: () => void;
   onRideCreated: (rideId: string) => void;
 }) {
-  const { currentUser, signInWithGoogle, createRide } = useTarhal();
+  const { currentUser, createRide } = useTarhal();
   const [pending, setPending] = useState(false);
   const [errorText, setErrorText] = useState('');
 
@@ -368,7 +365,6 @@ export function TripConfirmScreen({
           title="مراجعة الرحلة"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
         >
           {() => (
             <div className="flex flex-col flex-1">
@@ -531,7 +527,7 @@ export function TripsScreen({
   onOpenAuth: () => void;
   onOpenLiveRide: (rideId: string) => void;
 }) {
-  const { currentUser, myRides, signInWithGoogle } = useTarhal();
+  const { currentUser, myRides } = useTarhal();
 
   return (
     <div
@@ -544,7 +540,6 @@ export function TripsScreen({
           title="رحلاتي"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
         >
           {() => (
             <div className="flex flex-col flex-1">
@@ -646,9 +641,6 @@ export function PassengerLiveScreen({
 }) {
   const {
     currentUser,
-    hasDriveAccess,
-    signInWithGoogle,
-    connectGoogleDrive,
     observeLiveRide,
     cancelRide,
   } = useTarhal();
@@ -656,9 +648,6 @@ export function PassengerLiveScreen({
   const [loading, setLoading] = useState(true);
   const [cancelPending, setCancelPending] = useState(false);
   const [cancelError, setCancelError] = useState('');
-  const [drivePending, setDrivePending] = useState(false);
-  const [driveNotice, setDriveNotice] = useState('');
-  const [driveError, setDriveError] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -701,7 +690,6 @@ export function PassengerLiveScreen({
           title="متابعة الرحلة"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
         >
           {() => {
             if (loading) {
@@ -760,26 +748,6 @@ export function PassengerLiveScreen({
                   second: '2-digit',
                 }).format(new Date(location.updatedAt))
               : '';
-
-            const handleExportToDrive = async () => {
-              setDriveError('');
-              setDriveNotice('');
-              if (!hasDriveAccess) {
-                const authRes = await connectGoogleDrive();
-                if (!authRes.ok) {
-                  setDriveError(authRes.error);
-                  return;
-                }
-              }
-              setDrivePending(true);
-              const res = await exportRideReceiptToDrive(ride, vehicle.title);
-              setDrivePending(false);
-              if (res.ok) {
-                setDriveNotice(`تم حفظ "${res.value.name}" في Google Drive.`);
-              } else {
-                setDriveError(res.error);
-              }
-            };
 
             return (
               <div className="flex flex-col flex-1">
@@ -921,47 +889,6 @@ export function PassengerLiveScreen({
                       {ride.destination}
                     </p>
                   </div>
-
-                  {/* Export Ride Receipt to Google Drive */}
-                  <button
-                    type="button"
-                    disabled={drivePending}
-                    onClick={() => {
-                      void handleExportToDrive();
-                    }}
-                    data-testid="export_ride_drive_button"
-                    className="w-full min-h-[50px] px-4 py-3 rounded-[16px] border flex items-center justify-center gap-2 font-heading font-bold text-[13px] cursor-pointer disabled:opacity-50"
-                    style={{
-                      backgroundColor: 'var(--tarhal-surface)',
-                      borderColor: 'var(--tarhal-primary)',
-                      color: 'var(--tarhal-primary)',
-                    }}
-                  >
-                    <FolderUp className="w-4 h-4" />
-                    <span>
-                      {drivePending
-                        ? 'جارٍ الحفظ في Google Drive…'
-                        : 'حفظ ملخص الرحلة في Google Drive'}
-                    </span>
-                  </button>
-
-                  {driveNotice ? (
-                    <p
-                      className="text-[11px] leading-[17px] text-center"
-                      style={{ color: 'var(--tarhal-primary)' }}
-                    >
-                      {driveNotice}
-                    </p>
-                  ) : null}
-
-                  {driveError ? (
-                    <p
-                      className="text-[11px] leading-[17px] text-center"
-                      style={{ color: 'var(--tarhal-error)' }}
-                    >
-                      {driveError}
-                    </p>
-                  ) : null}
 
                   {cancelError ? (
                     <p

@@ -14,7 +14,7 @@ export function AdminDriversScreen({
   const {
     currentUser,
     allDriverApplications,
-    signInWithGoogle,
+    logout,
     reviewDriverApplication,
   } = useTarhal();
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,9 @@ export function AdminDriversScreen({
           requireAdmin
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
+          onSwitchAccount={() => {
+            void logout().then(onOpenAuth);
+          }}
         >
           {() => (
             <div className="flex flex-col flex-1">
