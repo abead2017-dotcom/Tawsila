@@ -22,6 +22,33 @@ function handleUnauthorized(status: number): boolean {
   return false;
 }
 
+async function parseDriveErrorMessage(res: Response, fallback: string): Promise<string> {
+  try {
+    const payload = (await res.json()) as {
+      error?: { message?: string; status?: string; errors?: Array<{ reason?: string }> };
+    };
+    const msg = payload?.error?.message ?? '';
+    const reason = payload?.error?.errors?.[0]?.reason ?? '';
+    if (
+      reason === 'accessNotConfigured' ||
+      msg.includes('has not been used in project') ||
+      msg.includes('API has not been enabled')
+    ) {
+      return 'خدمة Google Drive API غير مفعّلة في مشروع Google Cloud. فعّلها من لوحة التحكم ثم أعد المحاولة.';
+    }
+    if (reason === 'insufficientPermissions' || msg.includes('insufficient authentication scopes')) {
+      clearDriveAccessToken();
+      return 'لم تُمنح صلاحية Google Drive في هذه الجلسة. اضغط على زر ربط Google Drive وأوافق على الأذونات.';
+    }
+    if (res.status === 403) {
+      return `${fallback} (رفضت Google Drive الطلب: ${msg || '403'})`;
+    }
+    return msg ? `${fallback} (${msg})` : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export async function listDriveFiles(
   searchQuery = '',
 ): Promise<TarhalResult<DriveFileSummary[]>> {
@@ -51,7 +78,10 @@ export async function listDriveFiles(
       return { ok: false, error: 'انتهت جلسة Google Drive. أعد تسجيل الدخول عبر Google.' };
     }
     if (!res.ok) {
-      return { ok: false, error: 'تعذر جلب الملفات من Google Drive حاليًا.' };
+      return {
+        ok: false,
+        error: await parseDriveErrorMessage(res, 'تعذر جلب الملفات من Google Drive حاليًا.'),
+      };
     }
 
     const data = (await res.json()) as { files?: DriveFileSummary[] };
@@ -156,7 +186,10 @@ export async function uploadTextFileToDrive(
       return { ok: false, error: 'انتهت جلسة Google Drive. أعد تسجيل الدخول عبر Google.' };
     }
     if (!res.ok) {
-      return { ok: false, error: 'تعذر حفظ الملف في Google Drive.' };
+      return {
+        ok: false,
+        error: await parseDriveErrorMessage(res, 'تعذر حفظ الملف في Google Drive.'),
+      };
     }
 
     const file = (await res.json()) as DriveFileSummary;
@@ -226,7 +259,10 @@ export async function renameDriveFile(
       return { ok: false, error: 'انتهت جلسة Google Drive. أعد تسجيل الدخول عبر Google.' };
     }
     if (!res.ok) {
-      return { ok: false, error: 'تعذر تحديث اسم الملف في Google Drive.' };
+      return {
+        ok: false,
+        error: await parseDriveErrorMessage(res, 'تعذر تحديث اسم الملف في Google Drive.'),
+      };
     }
 
     const updated = (await res.json()) as DriveFileSummary;
@@ -253,7 +289,10 @@ export async function deleteDriveFile(fileId: string): Promise<TarhalResult<void
       return { ok: false, error: 'انتهت جلسة Google Drive. أعد تسجيل الدخول عبر Google.' };
     }
     if (!res.ok) {
-      return { ok: false, error: 'تعذر حذف الملف من Google Drive.' };
+      return {
+        ok: false,
+        error: await parseDriveErrorMessage(res, 'تعذر حذف الملف من Google Drive.'),
+      };
     }
 
     return { ok: true, value: undefined };

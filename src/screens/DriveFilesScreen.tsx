@@ -45,12 +45,13 @@ export function DriveFilesScreen({
   onBack: () => void;
   onOpenAuth: () => void;
 }) {
-  const { currentUser, hasDriveAccess, signInWithGoogle, connectGoogleDrive } = useTarhal();
+  const { currentUser, hasDriveAccess, connectGoogleDrive } = useTarhal();
 
   const [files, setFiles] = useState<DriveFileSummary[]>([]);
   const [activities, setActivities] = useState<DriveActivitySummary[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [errorText, setErrorText] = useState('');
   const [noticeText, setNoticeText] = useState('');
 
@@ -173,7 +174,7 @@ export function DriveFilesScreen({
           title="ملفات Google Drive"
           onBack={onBack}
           onOpenAuth={onOpenAuth}
-          onGoogleSignIn={signInWithGoogle}
+          onGoogleSignIn={connectGoogleDrive}
         >
           {() => (
             <div className="flex flex-col flex-1">
@@ -212,11 +213,14 @@ export function DriveFilesScreen({
                     </p>
                     <div className="w-full max-w-xs">
                       <GoogleSignInButton
-                        label="ربط Google Drive في هذه الجلسة"
+                        label={connecting ? 'جارٍ ربط Google Drive…' : 'ربط Google Drive في هذه الجلسة'}
+                        disabled={connecting}
                         onClick={() => {
                           void (async () => {
+                            setConnecting(true);
                             setErrorText('');
                             const res = await connectGoogleDrive();
+                            setConnecting(false);
                             if (!res.ok) {
                               setErrorText(res.error);
                             }
