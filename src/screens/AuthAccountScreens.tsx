@@ -9,8 +9,11 @@ import {
   LogOut,
   Mail,
   Map as MapIcon,
+  RefreshCw,
   Route,
+  ShieldCheck,
   Trash2,
+  UserCheck,
   UserCircle2,
   UserPlus,
 } from 'lucide-react';
@@ -120,7 +123,7 @@ export function AuthScreen({
                 ? 'استعادة كلمة المرور'
                 : 'تسجيل الدخول'
           }
-          eyebrow="ترحال"
+          eyebrow="توصيلة"
           onBack={onBack}
         />
 
@@ -154,7 +157,7 @@ export function AuthScreen({
                   ? 'إنشاء حساب جديد'
                   : mode === 'reset'
                     ? 'إعادة تعيين كلمة المرور'
-                    : 'تسجيل الدخول إلى ترحال'}
+                    : 'تسجيل الدخول إلى توصيلة'}
               </h2>
               <p
                 className="text-[12px] leading-[19px]"
@@ -416,18 +419,21 @@ export function AuthScreen({
 export function AccountScreen({
   onBack,
   onOpenAuth,
+  onOpenAdminDrivers,
   onOpenDeleteAccount,
   onOpenPrivacy,
   onLoggedOut,
 }: {
   onBack: () => void;
   onOpenAuth: () => void;
+  onOpenAdminDrivers: () => void;
   onOpenDeleteAccount: () => void;
   onOpenPrivacy: () => void;
   onLoggedOut: () => void;
 }) {
-  const { currentUser, resendVerificationEmail, logout } = useTarhal();
+  const { currentUser, resendVerificationEmail, refreshAuthStatus, logout } = useTarhal();
   const [verifyBusy, setVerifyBusy] = useState(false);
+  const [refreshBusy, setRefreshBusy] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState('');
 
   return (
@@ -444,7 +450,7 @@ export function AccountScreen({
         >
           {(user) => (
             <div className="flex flex-col flex-1">
-              <TarhalScreenHeader title="حسابي" eyebrow="ترحال" onBack={onBack} />
+              <TarhalScreenHeader title="حسابي" eyebrow="توصيلة" onBack={onBack} />
 
               <div className="flex-1 px-5.5 py-3 flex flex-col gap-3.5">
                 <div
@@ -455,7 +461,7 @@ export function AccountScreen({
                   }}
                 >
                   <p className="font-heading font-black text-[18px] leading-[25px]">
-                    {user.name || 'حساب ترحال'}
+                    {user.name || 'حساب توصيلة'}
                   </p>
                   <p
                     className="text-[13px] leading-[20px]"
@@ -481,32 +487,88 @@ export function AccountScreen({
                     )}
                   </div>
 
+                  {user.role === 'admin' ? (
+                    <div
+                      className="mt-1 inline-flex self-start items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-heading font-bold"
+                      style={{
+                        backgroundColor: 'var(--tarhal-primary-container)',
+                        color: 'var(--tarhal-primary)',
+                      }}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span>صلاحية الإدارة مفعّلة (مشرف)</span>
+                    </div>
+                  ) : null}
+
                   {!user.verified ? (
-                    <div className="pt-2 flex flex-col gap-1.5">
-                      <button
-                        type="button"
-                        disabled={verifyBusy}
-                        onClick={() => {
-                          void (async () => {
-                            setVerifyBusy(true);
-                            setVerifyMsg('');
-                            const res = await resendVerificationEmail();
-                            setVerifyBusy(false);
-                            setVerifyMsg(
-                              res.ok
-                                ? 'تم إرسال رابط التأكيد إلى بريدك الإلكتروني.'
-                                : res.error,
-                            );
-                          })();
-                        }}
-                        className="self-start text-[12px] font-heading font-bold py-1.5 px-3 rounded-[10px] border cursor-pointer disabled:opacity-50"
-                        style={{
-                          borderColor: 'var(--tarhal-line)',
-                          color: 'var(--tarhal-primary)',
-                        }}
-                      >
-                        {verifyBusy ? 'جارٍ الإرسال…' : 'إرسال رابط تأكيد البريد'}
-                      </button>
+                    <div className="pt-2 flex flex-col gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={verifyBusy || refreshBusy}
+                          onClick={() => {
+                            void (async () => {
+                              setVerifyBusy(true);
+                              setVerifyMsg('');
+                              const res = await resendVerificationEmail();
+                              setVerifyBusy(false);
+                              setVerifyMsg(
+                                res.ok
+                                  ? 'تم إرسال رابط التأكيد إلى بريدك الإلكتروني.'
+                                  : res.error,
+                              );
+                            })();
+                          }}
+                          className="text-[12px] font-heading font-bold py-1.5 px-3 rounded-[10px] border cursor-pointer disabled:opacity-50"
+                          style={{
+                            borderColor: 'var(--tarhal-line)',
+                            color: 'var(--tarhal-primary)',
+                          }}
+                        >
+                          {verifyBusy ? 'جارٍ الإرسال…' : 'إرسال رابط تأكيد البريد'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={verifyBusy || refreshBusy}
+                          onClick={() => {
+                            void (async () => {
+                              setRefreshBusy(true);
+                              setVerifyMsg('');
+                              const res = await refreshAuthStatus();
+                              setRefreshBusy(false);
+                              if (!res.ok) {
+                                setVerifyMsg(res.error);
+                              } else if (res.value.verified) {
+                                setVerifyMsg(
+                                  res.value.role === 'admin'
+                                    ? 'تم تأكيد البريد وتفعيل صلاحية الإدارة بنجاح.'
+                                    : 'تم تأكيد البريد الإلكتروني بنجاح.',
+                                );
+                              } else {
+                                setVerifyMsg(
+                                  'لم يتم تأكيد البريد بعد. افتح الرابط المرسل في بريدك ثم اضغط تحديث.',
+                                );
+                              }
+                            })();
+                          }}
+                          className="inline-flex items-center gap-1.5 text-[12px] font-heading font-bold py-1.5 px-3 rounded-[10px] border cursor-pointer disabled:opacity-50"
+                          style={{
+                            borderColor: 'var(--tarhal-line)',
+                            color: 'var(--tarhal-ink)',
+                          }}
+                        >
+                          <RefreshCw className={`w-3.5 h-3.5 ${refreshBusy ? 'animate-spin' : ''}`} />
+                          <span>{refreshBusy ? 'جارٍ التحديث…' : 'تحديث حالة التفعيل'}</span>
+                        </button>
+                      </div>
+                      {user.email.toLowerCase() === 'abead2017@gmail.com' ? (
+                        <p
+                          className="text-[11px] leading-[17px]"
+                          style={{ color: 'var(--tarhal-muted)' }}
+                        >
+                          حسابك مضاف كمشرف في قواعد الحماية — فور تأكيد البريد والضغط على «تحديث حالة التفعيل» ستتفعّل صلاحية الإدارة ولوحة اعتماد السائقين تلقائيًا.
+                        </p>
+                      ) : null}
                       {verifyMsg ? (
                         <p
                           className="text-[11px] leading-[17px]"
@@ -518,6 +580,15 @@ export function AccountScreen({
                     </div>
                   ) : null}
                 </div>
+
+                {user.role === 'admin' ? (
+                  <TarhalPrimaryButton
+                    title="لوحة اعتماد السائقين (المشرف)"
+                    onClick={onOpenAdminDrivers}
+                    icon={<UserCheck className="w-5 h-5" />}
+                    testId="account_admin_drivers_button"
+                  />
+                ) : null}
 
                 <TarhalPrimaryButton
                   title="حذف الحساب والبيانات"
@@ -579,7 +650,7 @@ export function DeleteAccountScreen({
         >
           {(user) => (
             <div className="flex flex-col flex-1">
-              <TarhalScreenHeader title="حذف الحساب" eyebrow="ترحال" onBack={onBack} />
+              <TarhalScreenHeader title="حذف الحساب" eyebrow="توصيلة" onBack={onBack} />
 
               <div className="flex-1 px-5.5 py-2.5 flex flex-col gap-3.5">
                 <div
@@ -610,7 +681,7 @@ export function DeleteAccountScreen({
                     className="w-4 h-4 accent-[#126b61]"
                   />
                   <span className="text-[12px] leading-[18px]">
-                    أؤكد أنني أطلب حذف حسابي وبياناتي في ترحال نهائيًا.
+                    أؤكد أنني أطلب حذف حسابي وبياناتي في توصيلة نهائيًا.
                   </span>
                 </label>
 
@@ -684,7 +755,7 @@ export function PrivacyPolicyScreen({ onBack }: { onBack: () => void }) {
       style={{ backgroundColor: 'var(--tarhal-bg)' }}
     >
       <div className="w-full max-w-[600px] flex flex-col min-h-full">
-        <TarhalScreenHeader title="الخصوصية" eyebrow="ترحال" onBack={onBack} />
+        <TarhalScreenHeader title="الخصوصية" eyebrow="توصيلة" onBack={onBack} />
 
         <div className="flex-1 px-5 py-1.5 flex flex-col gap-3.5 pb-6">
           <div
@@ -713,7 +784,7 @@ export function PrivacyPolicyScreen({ onBack }: { onBack: () => void }) {
             style={{ backgroundColor: 'var(--tarhal-primary-dark)' }}
           >
             <h2 className="font-heading font-black text-[18px] leading-[25px] text-white">
-              خصوصيتك في ترحال
+              خصوصيتك في توصيلة
             </h2>
             <p className="text-[11px] leading-[17px] text-white/85">
               تشرح هذه المسودة أنواع البيانات التي تُستخدم عند إنشاء الحساب وطلب الرحلات ومتابعة الخرائط.

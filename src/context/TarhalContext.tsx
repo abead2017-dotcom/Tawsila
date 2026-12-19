@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  reloadCurrentFirebaseUser,
   sendPasswordReset,
   sendVerificationEmailForCurrentUser,
   signInWithEmailAccount,
@@ -41,6 +42,7 @@ interface TarhalContextValue {
   signInWithEmail: (email: string, password: string) => Promise<TarhalResult<UserEntity>>;
   resetPassword: (email: string) => Promise<TarhalResult<void>>;
   resendVerificationEmail: () => Promise<TarhalResult<void>>;
+  refreshAuthStatus: () => Promise<TarhalResult<UserEntity>>;
   logout: () => Promise<void>;
   deleteAccountData: (confirmed: boolean) => Promise<TarhalResult<void>>;
   createRide: (vehicleId: string, origin: string, destination: string) => Promise<TarhalResult<string>>;
@@ -306,6 +308,21 @@ export function TarhalProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const refreshAuthStatus = useCallback(async (): Promise<TarhalResult<UserEntity>> => {
+    try {
+      const refreshed = await reloadCurrentFirebaseUser();
+      if (!refreshed) {
+        return { ok: false, error: 'يجب تسجيل الدخول أولًا.' };
+      }
+      const entity = await tarhalRepository.resolveUserEntity(refreshed);
+      setCurrentUser(entity);
+      return { ok: true, value: entity };
+    } catch (error) {
+      console.error('Auth refresh failed:', error);
+      return { ok: false, error: formatAuthError(error) };
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     driverLocationTracker.stopTracking();
     await signOutFirebase();
@@ -467,6 +484,7 @@ export function TarhalProvider({ children }: { children: React.ReactNode }) {
         signInWithEmail,
         resetPassword,
         resendVerificationEmail,
+        refreshAuthStatus,
         logout,
         deleteAccountData,
         createRide,

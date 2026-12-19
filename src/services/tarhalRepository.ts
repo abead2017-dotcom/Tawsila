@@ -77,7 +77,7 @@ function toOptionalMillis(value: unknown): number | null {
   return toMillis(value);
 }
 
-function safeName(raw: string | null | undefined, fallback = 'مستخدم ترحال'): string {
+function safeName(raw: string | null | undefined, fallback = 'مستخدم توصيلة'): string {
   const cleaned = (raw ?? '').trim().slice(0, 120);
   return cleaned.length > 0 ? cleaned : fallback;
 }
@@ -170,7 +170,7 @@ class TarhalFirestoreRepository {
 
     return {
       id: fbUser.uid,
-      name: safeName(fbUser.displayName, email.split('@')[0] || 'مستخدم ترحال'),
+      name: safeName(fbUser.displayName, email.split('@')[0] || 'مستخدم توصيلة'),
       email,
       verified: fbUser.emailVerified,
       role: isAdmin ? 'admin' : 'user',
@@ -182,7 +182,7 @@ class TarhalFirestoreRepository {
 
   async syncUserProfile(fbUser: User, overrideName?: string): Promise<void> {
     const preferredName = overrideName && overrideName.trim().length > 0 ? overrideName : fbUser.displayName;
-    const name = safeName(preferredName, safeEmail(fbUser.email).split('@')[0] || 'مستخدم ترحال');
+    const name = safeName(preferredName, safeEmail(fbUser.email).split('@')[0] || 'مستخدم توصيلة');
     const email = safeEmail(fbUser.email);
     const publicRef = doc(db, 'users', fbUser.uid);
 
@@ -443,7 +443,7 @@ class TarhalFirestoreRepository {
     try {
       const ref = await addDoc(collection(db, 'rides'), {
         passengerId: user.id,
-        passengerName: safeName(user.name, 'راكب ترحال'),
+        passengerName: safeName(user.name, 'راكب توصيلة'),
         driverId: null,
         driverName: null,
         vehicleId,
@@ -522,7 +522,7 @@ class TarhalFirestoreRepository {
         const cleanEmail = safeEmail(user.email);
         await setDoc(appRef, {
           userId: user.id,
-          applicantName: safeName(user.name, 'مستخدم ترحال'),
+          applicantName: safeName(user.name, 'مستخدم توصيلة'),
           applicantEmail: cleanEmail.length >= 5 ? cleanEmail : null,
           vehicleId,
           status: 'pending',
@@ -549,7 +549,7 @@ class TarhalFirestoreRepository {
     try {
       await updateDoc(doc(db, 'rides', rideId), {
         driverId: driver.id,
-        driverName: safeName(driver.name, 'سائق ترحال'),
+        driverName: safeName(driver.name, 'سائق توصيلة'),
         status: 'accepted',
         acceptedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

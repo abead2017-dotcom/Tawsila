@@ -69,7 +69,7 @@ export function TarhalAtlasMap({
             internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
             className="w-full h-full"
           >
-            <AdvancedMarker position={position} title="مركبة ترحال">
+            <AdvancedMarker position={position} title="مركبة توصيلة">
               <div
                 className="relative flex items-center justify-center w-11 h-11 rounded-full border-2 border-white shadow-lg"
                 style={{
@@ -142,7 +142,7 @@ export function TarhalAtlasMap({
               className="font-heading font-bold text-[12px] leading-[16px]"
               style={{ color: 'var(--tarhal-ink)' }}
             >
-              مركبة ترحال
+              مركبة توصيلة
             </p>
             <p
               className="text-[11px] leading-[16px]"

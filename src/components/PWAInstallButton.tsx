@@ -55,7 +55,7 @@ export function PWAInstallButton() {
                   style={{ color: 'var(--tarhal-primary)' }}
                 />
                 <h3 className="font-heading font-black text-[16px]">
-                  تثبيت ترحال على جهازك
+                  تثبيت توصيلة على جهازك
                 </h3>
               </div>
               <button
@@ -76,7 +76,7 @@ export function PWAInstallButton() {
               >
                 <li>اضغط على زر المشاركة في شريط Safari بالأسفل.</li>
                 <li>مرّر للأسفل واختر «إضافة إلى الشاشة الرئيسية».</li>
-                <li>اضغط «إضافة» ليظهر تطبيق ترحال على جهازك.</li>
+                <li>اضغط «إضافة» ليظهر تطبيق توصيلة على جهازك.</li>
               </ol>
             ) : (
               <ol

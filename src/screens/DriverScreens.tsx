@@ -61,7 +61,7 @@ export function DriverApplyScreen({
               <div className="flex flex-col flex-1">
                 <TarhalScreenHeader
                   title="وضع السائق"
-                  eyebrow="ترحال"
+                  eyebrow="توصيلة"
                   onBack={onBack}
                 />
 
@@ -89,7 +89,7 @@ export function DriverApplyScreen({
                       className="text-[13px] leading-[20px]"
                       style={{ color: 'var(--tarhal-muted)' }}
                     >
-                      يوافق مشرف ترحال على السائقين. اختر فئة المركبة التي ستستقبل طلبات رحلاتها.
+                      يوافق مشرف توصيلة على السائقين. اختر فئة المركبة التي ستستقبل طلبات رحلاتها.
                     </p>
                   </div>
 

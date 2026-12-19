@@ -8,7 +8,6 @@ import {
   Navigation,
   Route,
   Shield,
-  UserCheck,
   UserCircle2,
 } from 'lucide-react';
 import {
@@ -19,7 +18,6 @@ import {
   VehicleCategoryIcon,
   VehicleVisual,
 } from '../components/TarhalComponents';
-import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useTarhal } from '../context/TarhalContext';
 import { getVehicleById, VEHICLES_CATALOG } from '../data/vehiclesCatalog';
 
@@ -28,14 +26,12 @@ export function HomeScreen({
   onOpenTrips,
   onOpenDriverMode,
   onOpenPrivacy,
-  onOpenAdminDrivers,
   onOpenVehicleDetail,
 }: {
   onOpenAccountOrAuth: () => void;
   onOpenTrips: () => void;
   onOpenDriverMode: () => void;
   onOpenPrivacy: () => void;
-  onOpenAdminDrivers: () => void;
   onOpenVehicleDetail: (vehicleId: string) => void;
 }) {
   const { currentUser } = useTarhal();
@@ -57,7 +53,7 @@ export function HomeScreen({
               className="font-heading font-black text-[20px] leading-[28px]"
               style={{ color: 'var(--tarhal-ink)' }}
             >
-              ترحال
+              توصيلة
             </h1>
             <p
               className="text-[11px] leading-[17px]"
@@ -146,13 +142,6 @@ export function HomeScreen({
             onClick={onOpenPrivacy}
             testId="quick_action_privacy"
           />
-          <QuickActionChip
-            label="اعتماد السائقين"
-            icon={<UserCheck className="w-[18px] h-[18px]" />}
-            onClick={onOpenAdminDrivers}
-            testId="quick_action_admin"
-          />
-          <PWAInstallButton />
         </div>
 
         {/* Vehicle Category Picker */}

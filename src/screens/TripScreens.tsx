@@ -99,7 +99,7 @@ export function TripRequestScreen({
                 <div className="flex flex-col flex-1">
                   <TarhalScreenHeader
                     title="اختيار المركبة"
-                    eyebrow="ترحال"
+                    eyebrow="توصيلة"
                     onBack={onGoHome}
                   />
                   <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
@@ -543,7 +543,7 @@ export function TripsScreen({
         >
           {() => (
             <div className="flex flex-col flex-1">
-              <TarhalScreenHeader title="رحلاتي" eyebrow="ترحال" onBack={onBack} />
+              <TarhalScreenHeader title="رحلاتي" eyebrow="توصيلة" onBack={onBack} />
               {myRides.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
                   <Route
@@ -788,7 +788,7 @@ export function PassengerLiveScreen({
                       </p>
                       {ride.driverId !== null ? (
                         <p className="text-[11px] leading-[17px] font-bold">
-                          السائق: {driverName || 'سائق ترحال'}
+                          السائق: {driverName || 'سائق توصيلة'}
                         </p>
                       ) : null}
                     </div>

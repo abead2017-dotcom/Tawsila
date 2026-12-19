@@ -27,10 +27,10 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'ترحال',
-        short_name: 'ترحال',
+        name: 'توصيلة',
+        short_name: 'توصيلة',
         description:
-          'تطبيق ترحال لطلب الرحلات واختيار فئة المركبة واعتماد السائقين ومتابعة موقع السيارة المباشر.',
+          'تطبيق توصيلة لطلب الرحلات واختيار فئة المركبة واعتماد السائقين ومتابعة موقع السيارة المباشر.',
         theme_color: '#126b61',
         background_color: '#f7f4ec',
         display: 'standalone',

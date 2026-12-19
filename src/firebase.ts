@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
+  reload,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -64,6 +65,13 @@ export async function sendVerificationEmailForCurrentUser(): Promise<void> {
     throw new Error('لا يوجد مستخدم مسجّل الدخول حاليًا.');
   }
   await sendEmailVerification(auth.currentUser);
+}
+
+export async function reloadCurrentFirebaseUser(): Promise<User | null> {
+  if (!auth.currentUser) return null;
+  await reload(auth.currentUser);
+  await auth.currentUser.getIdToken(true);
+  return auth.currentUser;
 }
 
 export async function signOutFirebase(): Promise<void> {

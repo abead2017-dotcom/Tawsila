@@ -6,13 +6,13 @@ import {
   Car,
   Lock,
   Mountain,
-  Route,
   ShieldCheck,
   Truck,
   UserPlus,
   Users,
 } from 'lucide-react';
 import type { UserEntity, VehicleCategory, VehicleId } from '../types/tarhal';
+import tawsilaCarLogo from '../assets/images/tawsila_car_logo_1797675839889.jpg';
 
 export function VehicleCategoryIcon({
   vehicleId,
@@ -36,30 +36,21 @@ export function VehicleCategoryIcon({
 }
 
 export function BrandMark({ size = 42 }: { size?: number }) {
-  const dotSize = Math.max(8, Math.round(size * 0.2));
-  const dotOffset = Math.round(size * 0.14);
   return (
     <div
-      className="relative flex items-center justify-center rounded-full shrink-0"
+      className="relative flex items-center justify-center rounded-full overflow-hidden shrink-0 border"
       style={{
         width: size,
         height: size,
-        backgroundColor: 'var(--tarhal-primary)',
-        color: 'var(--tarhal-on-primary)',
+        backgroundColor: '#126b61',
+        borderColor: 'var(--tarhal-line)',
       }}
-      aria-label="شعار ترحال"
+      aria-label="شعار توصيلة"
     >
-      <Route style={{ width: size * 0.54, height: size * 0.54 }} />
-      <span
-        className="absolute rounded-full"
-        style={{
-          width: dotSize,
-          height: dotSize,
-          top: dotOffset,
-          left: dotOffset,
-          backgroundColor: 'var(--tarhal-secondary)',
-          border: '1.5px solid var(--tarhal-primary)',
-        }}
+      <img
+        src={tawsilaCarLogo}
+        alt="شعار توصيلة"
+        className="w-full h-full object-cover scale-110"
       />
     </div>
   );
@@ -290,7 +281,7 @@ export function AuthGate({
   if (!currentUser) {
     return (
       <div className="flex flex-col min-h-full w-full">
-        <TarhalScreenHeader title={title} eyebrow="ترحال" onBack={onBack} />
+        <TarhalScreenHeader title={title} eyebrow="توصيلة" onBack={onBack} />
         <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
           <div
             className="p-4 rounded-[20px] mb-4"
@@ -357,7 +348,7 @@ export function AuthGate({
   if (requireAdmin && currentUser.role !== 'admin') {
     return (
       <div className="flex flex-col min-h-full w-full">
-        <TarhalScreenHeader title="صلاحيات المشرف" eyebrow="ترحال" onBack={onBack} />
+        <TarhalScreenHeader title="صلاحيات المشرف" eyebrow="توصيلة" onBack={onBack} />
         <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
           <h2
             className="font-heading font-black text-[20px] leading-[28px] mb-2"

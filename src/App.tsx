@@ -107,7 +107,6 @@ function TarhalShell() {
                 onOpenTrips={() => navigate('/trips')}
                 onOpenDriverMode={() => navigate('/driver/apply')}
                 onOpenPrivacy={() => navigate('/privacy')}
-                onOpenAdminDrivers={() => navigate('/admin/drivers')}
                 onOpenVehicleDetail={(vehicleId) =>
                   navigate(`/vehicle/${encodeURIComponent(vehicleId)}`)
                 }
@@ -144,6 +143,7 @@ function TarhalShell() {
               <AccountScreen
                 onBack={() => navigate(-1)}
                 onOpenAuth={() => navigate('/auth')}
+                onOpenAdminDrivers={() => navigate('/admin/drivers')}
                 onOpenDeleteAccount={() => navigate('/account/delete')}
                 onOpenPrivacy={() => navigate('/privacy')}
                 onLoggedOut={() => navigate('/', { replace: true })}

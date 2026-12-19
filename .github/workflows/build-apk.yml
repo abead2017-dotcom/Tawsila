@@ -34,8 +34,10 @@ jobs:
 
       - name: Install Capacitor and add Android platform
         run: |
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
-          npx cap add android
+          npm install --no-save --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
           npx cap sync android
 
       - name: Add Android location permissions
@@ -57,6 +59,20 @@ jobs:
               )
               manifest.write_text(text, encoding="utf-8")
           PY
+
+      - name: Update Android launcher icon
+        run: |
+          if [ -f public/pwa-512x512.png ] && command -v convert >/dev/null 2>&1; then
+            for density in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+              IFS=':' read -r name size fg <<< "$density"
+              dir="android/app/src/main/res/mipmap-${name}"
+              if [ -d "$dir" ]; then
+                convert public/pwa-512x512.png -resize "${size}x${size}" "$dir/ic_launcher.png"
+                convert public/pwa-512x512.png -resize "${size}x${size}" "$dir/ic_launcher_round.png"
+                convert public/pwa-maskable-512x512.png -resize "${fg}x${fg}" "$dir/ic_launcher_foreground.png"
+              fi
+            done
+          fi
 
       - name: Build debug APK
         working-directory: android

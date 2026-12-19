@@ -1,4 +1,4 @@
-# ترحال (Tarhal) — React PWA
+# توصيلة (Tawsila) — React PWA
 
 تطبيق ويب تقدمي (Progressive Web App) مكتوب بـ **React + TypeScript + Vite + Tailwind CSS** مع دعم كامل للغة العربية واتجاه **RTL** وإمكانية التثبيت على الأجهزة والعمل دون اتصال، أُعيد بناؤه من مشروع Android الأصلي.
 

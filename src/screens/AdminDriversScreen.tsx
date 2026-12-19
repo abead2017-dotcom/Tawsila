@@ -40,7 +40,7 @@ export function AdminDriversScreen({
             <div className="flex flex-col flex-1">
               <TarhalScreenHeader
                 title="اعتماد السائقين"
-                eyebrow="إدارة ترحال"
+                eyebrow="إدارة توصيلة"
                 onBack={onBack}
               />
 
@@ -84,7 +84,7 @@ export function AdminDriversScreen({
                           />
                         </div>
                         <p className="font-heading font-black text-[15px]">
-                          {item.userName || 'مستخدم ترحال'}
+                          {item.userName || 'مستخدم توصيلة'}
                         </p>
                         {item.userEmail ? (
                           <p
